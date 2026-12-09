@@ -8,6 +8,7 @@
 
 ```powershell
 .\run.ps1
+.\run.ps1 -Test
 ```
 
 macOS 或 Linux 可以直接编译运行。
@@ -19,4 +20,17 @@ javac --release 21 -encoding UTF-8 -d build/classes @build/sources.txt
 java -cp build/classes lab4.app.SmartHomeDemo
 ```
 
-看到「智能家居控制系统 · 开发环境已就绪」即表示入口能正常运行。也可以在 IntelliJ IDEA 中打开项目，将 `src/main/java` 标记为 Sources Root，选用 JDK 21 后运行 `SmartHomeDemo.main`。
+默认演示会依次展示设备注册、日间和观影场景、空调与报警器联动、暂停观影、睡眠和离家场景。`-Test` 会运行 8 组验收检查，每组通过后输出一行 `PASS`。
+
+如需在 macOS 或 Linux 上运行验收，从项目根目录执行。
+
+```sh
+mkdir -p build
+find src/main/java src/test/java -name '*.java' > build/test-sources.txt
+javac --release 21 -encoding UTF-8 -Xlint:all -d build/test-classes @build/test-sources.txt
+java -cp build/test-classes lab4.app.SmartHomeTest
+```
+
+在 IntelliJ IDEA 中，可以将 `src/main/java` 标为 Sources Root，将 `src/test/java` 标为 Test Sources Root，然后使用 JDK 21 运行相应的入口。
+
+模块关系、UML、验收用例和实测输出见[设计与验收](./docs/设计与验收.md)。
