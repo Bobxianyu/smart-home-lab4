@@ -1,6 +1,5 @@
 package lab4.app;
 
-import lab4.api.Command;
 import lab4.api.Device;
 import lab4.automation.Alarm;
 import lab4.automation.AutomationRule;
@@ -13,7 +12,7 @@ import lab4.control.DoorLock;
 import lab4.control.TargetCommand;
 import lab4.core.DeviceManager;
 import lab4.core.SwitchDevice;
-import lab4.scene.SceneBuilder;
+import lab4.scene.DefaultScenes;
 import lab4.scene.SceneCatalog;
 import lab4.space.DeviceGroup;
 import lab4.vendor.CurtainAdapter;
@@ -24,11 +23,7 @@ import lab4.vendor.VendorTv;
 import java.io.PrintStream;
 import java.util.List;
 
-import static lab4.api.Operation.CLOSE;
-import static lab4.api.Operation.LOCK;
-import static lab4.api.Operation.OFF;
 import static lab4.api.Operation.ON;
-import static lab4.api.Operation.OPEN;
 
 final class HomeSetup {
     static final String MAIN_LIGHT = "living-main-light";
@@ -72,17 +67,7 @@ final class HomeSetup {
                 new DeviceGroup("书房", List.of(studyLight)),
                 new DeviceGroup("厨房", List.of(kitchenLight, alarm)));
 
-        Command lightsOn = new TargetCommand(livingLights, ON);
-        Command lightsOff = new TargetCommand(livingLights, OFF);
-        Command openCurtain = new TargetCommand(curtain, OPEN);
-        Command closeCurtain = new TargetCommand(curtain, CLOSE);
-        Command tvOff = new TargetCommand(tv, OFF);
-        scenes.put(new SceneBuilder("日间").add(lightsOn).add(openCurtain).add(tvOff).build());
-        scenes.put(new SceneBuilder("观影").add(lightsOff).add(closeCurtain)
-                .add(new TargetCommand(tv, ON)).build());
-        scenes.put(new SceneBuilder("睡眠").add(lightsOff).add(closeCurtain).add(tvOff).build());
-        scenes.put(new SceneBuilder("离家").add(lightsOff).add(tvOff)
-                .add(new TargetCommand(airConditioner, OFF)).add(new TargetCommand(lock, LOCK)).build());
+        DefaultScenes.install(scenes, livingLights, curtain, tv, airConditioner, lock);
 
         var cooling = new TemperatureThreshold(SENSOR, 28);
         events.subscribe(new ConsoleNotifier(cooling, "高温提醒：客厅温度超过 28℃", output));

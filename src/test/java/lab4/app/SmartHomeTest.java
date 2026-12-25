@@ -1,6 +1,8 @@
 package lab4.app;
 
+import lab4.api.Command;
 import lab4.api.DeviceEvent.StateChanged;
+import lab4.control.DoorLock;
 import lab4.control.TargetCommand;
 import lab4.core.DeviceManager;
 import lab4.core.SwitchDevice;
@@ -14,6 +16,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.NoSuchElementException;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -113,11 +116,19 @@ public final class SmartHomeTest {
         checkLivingRoom(home, "关闭", "关闭", "开启");
         home.scenes.activate("睡眠");
         checkLivingRoom(home, "关闭", "关闭", "关闭");
+        home.scenes.activate("日间");
+        home.devices.control(TV, ON);
         home.devices.control(AIR_CONDITIONER, ON);
         home.devices.control(DOOR_LOCK, UNLOCK);
         home.scenes.activate("离家");
         checkState(home.devices, AIR_CONDITIONER, "关闭");
         checkState(home.devices, DOOR_LOCK, "已上锁");
+        checkLivingRoom(home, "关闭", "关闭", "关闭");
+        var lock = (DoorLock) home.devices.find(DOOR_LOCK);
+        home.devices.restart(DOOR_LOCK);
+        check(lock.isLocked(), "重启门锁不应解除离家场景的锁定");
+        expectThrows(IllegalArgumentException.class, () -> home.devices.control(DOOR_LOCK, OFF));
+        check(lock.isLocked(), "门锁不是可断电解锁的普通开关");
         System.out.println("PASS 日间、观影、睡眠和离家四种预设");
     }
 
@@ -134,7 +145,36 @@ public final class SmartHomeTest {
         home.scenes.put(new SceneBuilder("暂停观影").add(lightsOn).build());
         home.scenes.activate("暂停观影");
         checkLivingRoom(home, "开启", "关闭", "开启");
+        check(home.scenes.names().size() == 5, "替换不应增加场景数量");
+        home.scenes.put(new SceneBuilder("  暂停观影  ").add(openCurtain).build());
+        check(home.scenes.names().size() == 5, "忽略名称两端空白后仍应替换原场景");
+        checkLivingRoom(home, "开启", "关闭", "开启");
+        home.scenes.activate(" 暂停观影 ");
+        checkLivingRoom(home, "开启", "打开", "开启");
+        expectThrows(NoSuchElementException.class, () -> home.scenes.activate("不存在"));
+        checkLivingRoom(home, "开启", "打开", "开启");
+        sceneCommands();
         System.out.println("PASS 新增及同名替换场景");
+    }
+
+    private static void sceneCommands() {
+        expectThrows(IllegalArgumentException.class, () -> new SceneBuilder("  "));
+        expectThrows(IllegalStateException.class, () -> new SceneBuilder("空").build());
+        var log = new ArrayList<Integer>();
+        var builder = new SceneBuilder("顺序").add(() -> log.add(1)).add(() -> log.add(2));
+        Command snapshot = builder.build();
+        builder.add(() -> log.add(3));
+        check(log.isEmpty(), "建造场景不执行命令");
+        snapshot.execute();
+        snapshot.execute();
+        check(log.equals(List.of(1, 2, 1, 2)), "命令可重复执行，且不受建造者追加操作影响");
+
+        log.clear();
+        var failing = new SceneBuilder("故障").add(() -> log.add(1))
+                .add(() -> { throw new IllegalStateException("设备断线"); })
+                .add(() -> log.add(3)).build();
+        expectThrows(IllegalStateException.class, failing::execute);
+        check(log.equals(List.of(1)), "出错后应停止，已经执行的命令不回滚");
     }
 
     private static void temperatureNotification() {
