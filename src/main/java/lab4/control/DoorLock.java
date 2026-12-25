@@ -28,6 +28,11 @@ public final class DoorLock extends AbstractDevice {
         return locked ? "已上锁" : "已解锁";
     }
 
+    public boolean isLocked() {
+        requireReady();
+        return locked;
+    }
+
     @Override
     protected void perform(Operation operation) {
         locked = operation == Operation.LOCK;

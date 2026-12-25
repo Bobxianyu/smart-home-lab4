@@ -14,7 +14,7 @@ public final class SceneBuilder {
         if (Objects.requireNonNull(name, "name").isBlank()) {
             throw new IllegalArgumentException("场景名不能为空");
         }
-        this.name = name;
+        this.name = name.strip();
     }
 
     public SceneBuilder add(Command command) {
