@@ -14,6 +14,11 @@ public final class EventBus {
         listeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
+    /** 取消一次订阅。已开始分发的事件仍使用原快照。 */
+    public boolean unsubscribe(Consumer<DeviceEvent> listener) {
+        return listeners.remove(Objects.requireNonNull(listener, "listener"));
+    }
+
     public void publish(DeviceEvent event) {
         Objects.requireNonNull(event, "event");
         for (Consumer<DeviceEvent> listener : List.copyOf(listeners)) {

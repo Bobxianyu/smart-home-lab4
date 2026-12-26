@@ -27,3 +27,9 @@ if ($LASTEXITCODE -ne 0) {
 if ($LASTEXITCODE -ne 0) {
     throw 'Java 程序运行失败。'
 }
+if ($Test) {
+    & $java '-Dstdout.encoding=UTF-8' -cp $classRoot lab4.automation.AutomationIncrementTest
+    if ($LASTEXITCODE -ne 0) {
+        throw '自动化模块增量测试失败。'
+    }
+}
